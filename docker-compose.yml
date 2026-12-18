@@ -1,0 +1,17 @@
+# Synthetic banking database for the agent. The SQL files in db/ run once, on first start.
+services:
+  db:
+    image: postgres:17
+    container_name: veznedar-db
+    environment:
+      POSTGRES_USER: bank
+      POSTGRES_PASSWORD: bank
+      POSTGRES_DB: bankdata
+    ports:
+      - "5434:5432"
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
+      - agentdata:/var/lib/postgresql/data
+
+volumes:
+  agentdata:
