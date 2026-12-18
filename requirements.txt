@@ -1,3 +1,7 @@
+fastapi
+httpx
+langgraph
 ollama
 psycopg[binary]
 pytest<9
+uvicorn

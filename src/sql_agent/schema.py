@@ -13,7 +13,8 @@ customers(id, full_name, city, segment ['bireysel','premium'], created_at date)
 accounts(id, account_type ['vadesiz','vadeli','kmh'], currency ['TRY','USD','EUR'],
          balance numeric -- negative on a kmh account means overdraft debt,
          kmh_limit numeric -- only for kmh accounts, opened_at date)
-cards(id, card_type ['kredi','banka'], credit_limit numeric -- only kredi, statement_day int, opened_at date)
+cards(id, card_type ['kredi','banka'], status ['aktif','gecici_kapali'], credit_limit numeric -- only kredi,
+      statement_day int, opened_at date)
 transactions(id, account_id, card_id, occurred_at timestamp, amount numeric -- always positive,
              direction ['in','out'] -- out = spending/payment, in = income,
              category ['market','restoran','akaryakıt','e-ticaret','ulaşım','sağlık','giyim','eğlence',
