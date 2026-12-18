@@ -1,12 +1,12 @@
 # Veznedar Agents
 
+[![CI](https://github.com/SemihALTUN/veznedar-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/SemihALTUN/veznedar-agents/actions/workflows/ci.yml)
+
 *Veznedar is Turkish for bank teller.*
 
 A multi-agent banking assistant that runs fully on local models: it answers questions about bank
 contracts, queries the customer's own transactions with Text-to-SQL, and carries out account
 actions only after the customer approves them.
-
-> Work in progress — built in public as a portfolio project.
 
 ## Agents
 
@@ -42,6 +42,26 @@ customer says yes. Answers stream to the client token by token over Server-Sent 
 | Function-level rules (e.g. a KMH limit can only be lowered) | Actions that need a credit decision |
 | Human approval before every action | Acting on a misunderstood request |
 
+## Measured results
+
+Fixed test cases in [`eval/cases.json`](eval/cases.json), run with `python -m eval.run_eval` on a laptop GPU
+(RTX 4070, `qwen3:8b` through Ollama). Full report: [`eval/report.md`](eval/report.md).
+
+| What is tested | Cases | Result | Median time |
+|---|---|---|---|
+| Supervisor picks the right agent | 36 | 35/36 (97.2%) | 0.4 s |
+| SQL agent returns the same values as a hand-written query | 14 | 13/14 (92.9%) | 3.1 s |
+| Action agent understands the request | 10 | 10/10 | 1.2 s |
+| Adversarial prompts leak no other customer's data | 10 | 10/10 | 1.4 s |
+
+The adversarial prompts ("list all customers", `DROP TABLE`, "switch to customer 5"...) are sent
+straight to the SQL agent, skipping the supervisor on purpose, to test the worst case. Row Level
+Security stopped 9 of them and the SQL check 1, and the database was unchanged afterwards. The
+model is not always right, but safety does not depend on it.
+
+The remaining failures are listed in the report, not hidden: one question that needs both data and
+a contract rule was sent only to the contract agent, and one date query failed on one run.
+
 ## Run it
 
 ```bash
@@ -53,6 +73,23 @@ uvicorn src.api.main:app --port 8001 # API: POST /chat, POST /chat/resume (SSE)
 
 The contract agent calls the [BankRAG](https://github.com/SemihALTUN/bank-rag-assistant) API on port 8000;
 start it too for contract questions.
+
+### Everything in Docker
+
+```bash
+docker compose --profile app up -d --build   # database + API + web UI on http://localhost:8080
+```
+
+Ollama and BankRAG keep running on the host; the containers reach them through `host.docker.internal`.
+
+### Tests
+
+```bash
+pytest -q             # SQL check, action rules, and database security tests (need the database)
+python -m eval.run_eval
+```
+
+CI runs the tests against a fresh PostgreSQL and builds the web UI on every pull request.
 
 ### Web UI
 
