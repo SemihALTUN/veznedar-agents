@@ -53,3 +53,32 @@ uvicorn src.api.main:app --port 8001 # API: POST /chat, POST /chat/resume (SSE)
 
 The contract agent calls the [BankRAG](https://github.com/SemihALTUN/bank-rag-assistant) API on port 8000;
 start it too for contract questions.
+
+### Web UI
+
+```bash
+cd frontend
+npm install
+npm run dev                          # http://localhost:5174 (proxies /api to port 8001)
+```
+
+The UI streams each agent step, shows the SQL and result rows behind data answers,
+cites contract sources, and asks for approval before any action.
+
+### MCP server
+
+Veznedar also runs as an [MCP](https://modelcontextprotocol.io) server, so MCP clients such as
+Claude Desktop can use its tools. Only read-only tools are exposed: `ask_account_data`,
+`search_contracts` and `list_cards`. Actions stay in the UI, where a person approves them.
+
+```json
+{
+  "mcpServers": {
+    "veznedar": {
+      "command": "python",
+      "args": ["-m", "src.mcp_server"],
+      "cwd": "/path/to/veznedar-agents"
+    }
+  }
+}
+```

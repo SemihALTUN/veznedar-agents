@@ -1,6 +1,7 @@
 fastapi
 httpx
 langgraph
+mcp
 ollama
 psycopg[binary]
 pytest<9

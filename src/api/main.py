@@ -11,8 +11,8 @@ from src.config import DEMO_CUSTOMER_ID
 from src.graph import events
 from src.graph.workflow import build_graph
 
-app = FastAPI(title="Veznedar Agents", version="0.2.0")
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allow_methods=["*"], allow_headers=["*"])
+app = FastAPI(title="Veznedar Agents", version="0.3.0")
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5174"], allow_methods=["*"], allow_headers=["*"])
 graph = build_graph()
 
 
