@@ -1,18 +1,28 @@
 """HTTP API. Answers stream as Server-Sent Events so the UI can show progress and tokens live."""
 import json
+import threading
 from collections.abc import Iterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from src import llm
 from src.config import DEMO_CUSTOMER_ID
 from src.graph import events
 from src.graph.workflow import build_graph
 
-app = FastAPI(title="Veznedar Agents", version="0.3.0")
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5174"], allow_methods=["*"], allow_headers=["*"])
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    threading.Thread(target=llm.warm_up, daemon=True).start()  # don't block startup on the model load
+    yield
+
+
+app = FastAPI(title="Veznedar Agents", version="0.4.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5174", "http://localhost:8080"], allow_methods=["*"], allow_headers=["*"])
 graph = build_graph()
 
 

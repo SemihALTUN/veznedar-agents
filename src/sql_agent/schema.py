@@ -33,6 +33,10 @@ Question: Trendyol'a bu ay ne kadar ödedim?
 SQL: SELECT round(sum(amount), 2) AS toplam FROM transactions WHERE direction = 'out' AND merchant ILIKE '%trendyol%'
      AND occurred_at >= date_trunc('month', current_date)
 
+Question: Bu ay kaç kez Starbucks'a gittim?
+SQL: SELECT count(*) AS adet FROM transactions WHERE direction = 'out' AND merchant ILIKE '%starbucks%'
+     AND occurred_at >= date_trunc('month', current_date)
+
 Question: En çok harcama yaptığım 5 yer hangisi?
 SQL: SELECT merchant, round(sum(amount), 2) AS toplam FROM transactions WHERE direction = 'out'
      GROUP BY merchant ORDER BY toplam DESC LIMIT 5
