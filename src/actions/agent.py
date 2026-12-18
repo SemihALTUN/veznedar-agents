@@ -22,15 +22,23 @@ INTENT_SCHEMA = {
 INTENT_PROMPT = """Classify a Turkish bank customer's request into one action.
 - freeze_card: block / temporarily close a card ("kartımı kapat", "kartımı dondur", "kartımı kaybettim")
 - unfreeze_card: reopen a blocked card ("kartımı tekrar aç")
-- lower_kmh_limit: reduce the overdraft (KMH) limit; put the requested amount in new_limit as a number
-- unsupported: anything else (money transfers, raising a limit, new products...)
+- lower_kmh_limit: reduce the overdraft limit (KMH, "ek hesap", "kredili mevduat"); put the amount in new_limit
+- unsupported: anything else, including any change to a CREDIT CARD limit, raising any limit,
+  money transfers and new products
 card_type: "kredi", "banka", or "unknown" if not stated.
 
 Request: {question}"""
 
 
 def parse_intent(question: str) -> dict:
-    return llm.chat_json(INTENT_PROMPT.format(question=question), INTENT_SCHEMA)
+    try:
+        intent = llm.chat_json(INTENT_PROMPT.format(question=question), INTENT_SCHEMA)
+    except ValueError:
+        return {"action": "unsupported", "card_type": "unknown", "new_limit": None}
+    # KMH is an account, not a card: a limit request about a credit card is a card limit change, which is not offered.
+    if intent["action"] == "lower_kmh_limit" and intent["card_type"] == "kredi":
+        intent["action"] = "unsupported"
+    return intent
 
 
 def _lookup(customer_id: int) -> tuple[list[dict], list[dict]]:

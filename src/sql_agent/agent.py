@@ -11,7 +11,6 @@ import psycopg
 
 from src import llm
 from src.sql_agent.db import run_query
-from src.sql_agent.guard import UnsafeSQL
 from src.sql_agent.schema import EXAMPLES, SCHEMA
 
 MAX_ATTEMPTS = 2
@@ -26,8 +25,11 @@ Rules:
 - Spending means direction = 'out'. Income means direction = 'in'.
 - If the question names a company or brand (Netflix, Migros, Trendyol...), filter by merchant ILIKE '%name%',
   never by category. Use category only for spending types (market, restoran, fatura...).
-- Use the exact category values listed. Never mix currencies: group money totals by currency.
+- Use the exact category values listed. Account balances can be in TRY, USD or EUR: group balance totals by
+  currency. Transactions are all in TRY and have no currency column.
 - Relative dates use current_date (today is {today}). "Bu ay" = since date_trunc('month', current_date).
+- Add a date filter ONLY when the question names a period. "En son" / "son ne zaman" = max(occurred_at) over all time.
+- "Kaç kez", "kaç defa", "kaç tane" ask for a count: use count(*), not sum(amount).
 - Give readable column aliases. Round money with round(..., 2).
 
 Examples:{examples}
@@ -58,12 +60,12 @@ def query_data(question: str, customer_id: int) -> dict:
     """Generate and run SQL, retrying once on error. Never raises for a bad query."""
     sql, error, attempts = None, None, []
     for _ in range(MAX_ATTEMPTS):
-        sql = generate_sql(question, error, sql)
         try:
+            sql = generate_sql(question, error, sql)
             columns, rows = run_query(sql, customer_id)
             attempts.append({"sql": sql, "error": None})
             return {"ok": True, "sql": sql, "columns": columns, "rows": rows, "attempts": attempts}
-        except (UnsafeSQL, psycopg.Error) as exc:
+        except (ValueError, psycopg.Error) as exc:  # ValueError covers UnsafeSQL and broken model output
             error = str(exc).strip().splitlines()[0]
             attempts.append({"sql": sql, "error": error})
     return {"ok": False, "sql": sql, "columns": [], "rows": [], "attempts": attempts}

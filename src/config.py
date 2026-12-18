@@ -9,4 +9,6 @@ ACTOR_DATABASE_URL = os.getenv("ACTOR_DATABASE_URL", "postgresql://agent_actor:a
 BANKRAG_URL = os.getenv("BANKRAG_URL", "http://127.0.0.1:8000")
 OLLAMA_HOST = os.getenv("VEZNEDAR_OLLAMA_HOST", "http://127.0.0.1:11434")
 CHAT_MODEL = os.getenv("CHAT_MODEL", "qwen3:8b")
+# Keep the model in GPU memory between questions; reloading it costs 20-40 s.
+KEEP_ALIVE = os.getenv("OLLAMA_KEEP_ALIVE", "30m")
 DEMO_CUSTOMER_ID = int(os.getenv("DEMO_CUSTOMER_ID", "1"))
